@@ -1,63 +1,27 @@
-import { useMemo, useState } from 'react'
-import {
-  YAKU_LIST, YAKUMAN_LIST, calcFu, calcScore, calcYakuman,
-  type FuInput,
-} from '@/lib/mahjong'
+import { useCallback, useMemo, useState } from 'react'
+import { YAKU_LIST, calcScore, calcYakuman } from '@/lib/mahjong'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
 import { Separator } from '@/components/ui/separator'
-import { Minus, Plus, RotateCcw } from 'lucide-react'
+import { RotateCcw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { YakuSelect } from '@/components/yaku'
+import { FuSelect } from '@/components/fu'
+import { YakumanSelect } from '@/components/yakuman'
+import { Segment } from '@/components/ui/segment'
 
-type SegOption<T extends string> = { value: T; label: string }
-
-function Seg<T extends string>({ options, value, onChange }: {
-  options: SegOption<T>[]; value: T; onChange: (v: T) => void
-}) {
-  return (
-    <div className="inline-flex rounded-lg border bg-muted p-1">
-      {options.map((o) => (
-        <button
-          key={o.value}
-          onClick={() => onChange(o.value)}
-          className={`px-4 py-1.5 rounded-md text-sm font-medium transition-colors ${
-            value === o.value ? 'bg-primary text-primary-foreground shadow' : 'text-muted-foreground hover:text-foreground'
-          }`}
-        >
-          {o.label}
-        </button>
-      ))}
-    </div>
-  )
-}
-
-function Counter({ label, value, onChange, max = 4, hint }: {
-  label: string; value: number; onChange: (v: number) => void; max?: number; hint?: string
-}) {
-  return (
-    <div className="flex items-center justify-between py-1.5">
-      <div>
-        <span className="text-sm">{label}</span>
-        {hint && <span className="text-xs text-muted-foreground ml-2">{hint}</span>}
-      </div>
-      <div className="flex items-center gap-2">
-        <Button size="icon" variant="outline" className="h-7 w-7" disabled={value <= 0}
-          onClick={() => onChange(value - 1)}><Minus className="h-3.5 w-3.5" /></Button>
-        <span className="w-6 text-center font-mono font-semibold">{value}</span>
-        <Button size="icon" variant="outline" className="h-7 w-7" disabled={value >= max}
-          onClick={() => onChange(value + 1)}><Plus className="h-3.5 w-3.5" /></Button>
-      </div>
-    </div>
-  )
-}
-
-const initialFu = {
-  shuntsu: 0, ankouChunchan: 0, ankouYaochu: 0, minkouChunchan: 0, minkouYaochu: 0,
-  ankanChunchan: 0, ankanYaochu: 0, minkanChunchan: 0, minkanYaochu: 0,
-  pairType: 'normal' as FuInput['pairType'],
-  waitType: 'ryanmen' as FuInput['waitType'],
+function calcYakuHan(selectedYaku: Set<string>, yakuhaiCount: number, dora: number, isOpen: boolean) {
+  let han = 0
+  for (const y of YAKU_LIST) {
+    if (!selectedYaku.has(y.id)) continue
+    if (y.id === 'yakuhai') {
+      han += yakuhaiCount
+      continue
+    }
+    han += isOpen ? y.hanOpen : y.hanClosed
+  }
+  return han + dora
 }
 
 export default function Home() {
@@ -68,17 +32,18 @@ export default function Home() {
   const [yakuhaiCount, setYakuhaiCount] = useState(1) // 役牌组数
   const [dora, setDora] = useState(0)
   const [yakuman, setYakuman] = useState<string | null>(null)
-  const [fuState, setFuState] = useState(initialFu)
+  const [fuData, setFuData] = useState<{ fu: number; detail: string[] }>({ fu: 30, detail: [] })
 
-  const setFu = (patch: Partial<typeof initialFu>) => setFuState((s) => ({ ...s, ...patch }))
+  const onFuChange = useCallback((fu: number, detail: string[]) => {
+    setFuData((prev) =>
+      prev.fu === fu && prev.detail.join() === detail.join() ? prev : { fu, detail }
+    )
+  }, [])
 
-  const toggleYaku = (id: string) => {
-    setSelectedYaku((prev) => {
-      const next = new Set(prev)
-      if (next.has(id)) next.delete(id)
-      else next.add(id)
-      return next
-    })
+  const onYakuChange = (_selectedYaku: Set<string>, _yakuhaiCount: number, _dora: number) => {
+    setSelectedYaku(_selectedYaku)
+    setYakuhaiCount(_yakuhaiCount)
+    setDora(_dora)
   }
 
   const isPinfu = selectedYaku.has('pinfu')
@@ -89,29 +54,16 @@ export default function Home() {
       const r = calcYakuman(1, isDealer)
       return { ...r, fuDetail: [] as string[] }
     }
-    let han = 0
-    for (const y of YAKU_LIST) {
-      if (!selectedYaku.has(y.id)) continue
-      if (y.id === 'yakuhai') {
-        han += yakuhaiCount
-        continue
-      }
-      han += isOpen ? y.hanOpen : y.hanClosed
-    }
-    han += dora
-    const fuInput: FuInput = { isOpen, isTsumo, isPinfu, isChiitoitsu, ...fuState }
-    const { fu, detail } = calcFu(fuInput)
-    const r = calcScore(Math.max(han, 0), fu, isDealer)
-    return { ...r, han, fu, fuDetail: detail }
-  }, [yakuman, isDealer, isOpen, isTsumo, selectedYaku, yakuhaiCount, dora, fuState, isPinfu, isChiitoitsu])
+    const han = calcYakuHan(selectedYaku, yakuhaiCount, dora, isOpen)
+    const r = calcScore(Math.max(han, 0), fuData.fu, isDealer)
+    return { ...r, han, fu: fuData.fu, fuDetail: fuData.detail }
+  }, [yakuman, isDealer, isOpen, selectedYaku, yakuhaiCount, dora, fuData])
 
   const reset = () => {
     setIsDealer(false); setIsOpen(false); setIsTsumo(false)
     setSelectedYaku(new Set(['riichi'])); setYakuhaiCount(1); setDora(0)
-    setYakuman(null); setFuState(initialFu)
+    setYakuman(null); setFuData({ fu: 30, detail: [] })
   }
-
-  const categories = ['1翻', '2翻', '3翻', '6翻']
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-emerald-50 to-background dark:from-emerald-950/20">
@@ -132,128 +84,39 @@ export default function Home() {
               <CardContent className="flex flex-wrap gap-x-10 gap-y-4">
                 <div className="space-y-2">
                   <Label className="text-xs text-muted-foreground">身份</Label>
-                  <Seg options={[{ value: 'child', label: '闲家（子）' }, { value: 'dealer', label: '庄家（亲）' }]}
+                  <Segment options={[{ value: 'child', label: '闲家（子）' }, { value: 'dealer', label: '庄家（亲）' }]}
                     value={isDealer ? 'dealer' : 'child'} onChange={(v) => setIsDealer(v === 'dealer')} />
                 </div>
                 <div className="space-y-2">
                   <Label className="text-xs text-muted-foreground">门前状态</Label>
-                  <Seg options={[{ value: 'closed', label: '门清' }, { value: 'open', label: '副露' }]}
+                  <Segment options={[{ value: 'closed', label: '门清' }, { value: 'open', label: '副露' }]}
                     value={isOpen ? 'open' : 'closed'} onChange={(v) => setIsOpen(v === 'open')} />
                 </div>
                 <div className="space-y-2">
                   <Label className="text-xs text-muted-foreground">和了方式</Label>
-                  <Seg options={[{ value: 'ron', label: '荣和' }, { value: 'tsumo', label: '自摸' }]}
+                  <Segment options={[{ value: 'ron', label: '荣和' }, { value: 'tsumo', label: '自摸' }]}
                     value={isTsumo ? 'tsumo' : 'ron'} onChange={(v) => setIsTsumo(v === 'tsumo')} />
                 </div>
               </CardContent>
             </Card>
 
-            <Card>
-              <CardHeader><CardTitle className="text-lg">役种选择</CardTitle></CardHeader>
-              <CardContent className="space-y-5">
-                {categories.map((cat) => (
-                  <div key={cat}>
-                    <h3 className="text-sm font-semibold text-muted-foreground mb-2">{cat}</h3>
-                    <div className="grid sm:grid-cols-2 gap-x-6 gap-y-2">
-                      {YAKU_LIST.filter((y) => y.category === cat).map((y) => {
-                        const disabled = !!yakuman || (!!isOpen && !!y.closedOnly)
-                        const han = isOpen ? y.hanOpen : y.hanClosed
-                        return (
-                          <div key={y.id} className={`flex items-center gap-2 ${disabled ? 'opacity-40' : ''}`}>
-                            <Checkbox id={y.id} disabled={disabled}
-                              checked={selectedYaku.has(y.id)}
-                              onCheckedChange={() => toggleYaku(y.id)} />
-                            <Label htmlFor={y.id} className="text-sm font-normal cursor-pointer flex-1">
-                              {y.name}
-                            </Label>
-                            <Badge variant="secondary" className="font-mono">
-                              {isOpen && y.hanOpen !== y.hanClosed ? `${y.hanOpen}翻↓` : `${han}翻`}
-                            </Badge>
-                          </div>
-                        )
-                      })}
-                    </div>
-                    {cat === '1翻' && selectedYaku.has('yakuhai') && (
-                      <div className="mt-2 ml-6 max-w-xs">
-                        <Counter label="役牌组数" value={yakuhaiCount} max={6} onChange={setYakuhaiCount} />
-                      </div>
-                    )}
-                  </div>
-                ))}
-                <Separator />
-                <div className="max-w-xs">
-                  <Counter label="宝牌（ドラ）" hint="赤宝牌/里宝牌合计" value={dora} max={20} onChange={setDora} />
-                </div>
-              </CardContent>
-            </Card>
+            <YakuSelect
+              isOpen={isOpen}
+              disabled={!!yakuman}
+              onChange={onYakuChange}
+            />
 
-            <Card>
-              <CardHeader><CardTitle className="text-lg">役满（选择后忽略普通役）</CardTitle></CardHeader>
-              <CardContent>
-                <div className="flex flex-wrap gap-2">
-                  {YAKUMAN_LIST.map((y) => {
-                    const disabled = !!isOpen && !!y.closedOnly
-                    const active = yakuman === y.id
-                    return (
-                      <Button key={y.id} size="sm" disabled={disabled}
-                        variant={active ? 'default' : 'outline'}
-                        onClick={() => setYakuman(active ? null : y.id)}>
-                        {y.name}
-                      </Button>
-                    )
-                  })}
-                </div>
-              </CardContent>
-            </Card>
+            <YakumanSelect isOpen={isOpen} onChange={setYakuman} />
 
             {/* 符计算 */}
-            <Card className={yakuman ? 'opacity-40 pointer-events-none' : ''}>
-              <CardHeader><CardTitle className="text-lg">符计算（牌型构成）</CardTitle></CardHeader>
-              <CardContent>
-                {isChiitoitsu ? (
-                  <p className="text-sm text-muted-foreground">已选择七对子，符数固定为 25 符。</p>
-                ) : isPinfu ? (
-                  <p className="text-sm text-muted-foreground">已选择平和，符数固定为 {isTsumo ? 20 : 30} 符。</p>
-                ) : (
-                  <div className="grid sm:grid-cols-2 gap-x-8">
-                    <div>
-                      <h4 className="text-xs font-semibold text-muted-foreground mb-1">刻子</h4>
-                      <Counter label="明刻（中张）" hint="2符" value={fuState.minkouChunchan} onChange={(v) => setFu({ minkouChunchan: v })} />
-                      <Counter label="明刻（幺九）" hint="4符" value={fuState.minkouYaochu} onChange={(v) => setFu({ minkouYaochu: v })} />
-                      <Counter label="暗刻（中张）" hint="4符" value={fuState.ankouChunchan} onChange={(v) => setFu({ ankouChunchan: v })} />
-                      <Counter label="暗刻（幺九）" hint="8符" value={fuState.ankouYaochu} onChange={(v) => setFu({ ankouYaochu: v })} />
-                      <h4 className="text-xs font-semibold text-muted-foreground mt-3 mb-1">杠子</h4>
-                      <Counter label="明杠（中张）" hint="8符" value={fuState.minkanChunchan} max={2} onChange={(v) => setFu({ minkanChunchan: v })} />
-                      <Counter label="明杠（幺九）" hint="16符" value={fuState.minkanYaochu} max={2} onChange={(v) => setFu({ minkanYaochu: v })} />
-                      <Counter label="暗杠（中张）" hint="16符" value={fuState.ankanChunchan} max={2} onChange={(v) => setFu({ ankanChunchan: v })} />
-                      <Counter label="暗杠（幺九）" hint="32符" value={fuState.ankanYaochu} max={2} onChange={(v) => setFu({ ankanYaochu: v })} />
-                    </div>
-                    <div className="space-y-4">
-                      <div className="space-y-2">
-                        <Label className="text-xs text-muted-foreground">雀头（对子）</Label>
-                        <Seg options={[
-                          { value: 'normal', label: '数牌/客风（0符）' },
-                          { value: 'yakuhai', label: '役牌（2符）' },
-                          { value: 'doublewind', label: '连风（4符）' },
-                        ]} value={fuState.pairType} onChange={(v) => setFu({ pairType: v })} />
-                      </div>
-                      <div className="space-y-2">
-                        <Label className="text-xs text-muted-foreground">听牌形式</Label>
-                        <Seg options={[
-                          { value: 'ryanmen', label: '两面/双碰（0符）' },
-                          { value: 'kanchan', label: '嵌张/边张/单骑（2符）' },
-                        ]}
-                          value={['kanchan', 'penchan', 'tanki'].includes(fuState.waitType) ? 'kanchan' : 'ryanmen'}
-                          onChange={(v) => setFu({ waitType: v })} />
-                      </div>
-                      <p className="text-xs text-muted-foreground leading-relaxed">
-                        顺子不计符。底符 20 符自动计入；自摸 +2 符、门清荣和 +10 符已根据和了状态自动计算。
-                      </p>
-                    </div>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
+            <FuSelect
+              isOpen={isOpen}
+              isTsumo={isTsumo}
+              isPinfu={isPinfu}
+              isChiitoitsu={isChiitoitsu}
+              disabled={!!yakuman}
+              onChange={onFuChange}
+            />
           </div>
 
           {/* 右列：结果 */}
