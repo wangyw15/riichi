@@ -1,14 +1,13 @@
 import { useCallback, useMemo, useState } from 'react'
 import { YAKU_LIST, calcScore, calcYakuman } from '@/lib/mahjong'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
 import { Label } from '@/components/ui/label'
-import { Separator } from '@/components/ui/separator'
 import { RotateCcw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { YakuSelect } from '@/components/yaku'
 import { FuSelect } from '@/components/fu'
 import { YakumanSelect } from '@/components/yakuman'
+import { MobileResult, ResultCard } from '@/components/result'
 import { Segment } from '@/components/ui/segment'
 
 function calcYakuHan(selectedYaku: Set<string>, yakuhaiCount: number, dora: number, isOpen: boolean) {
@@ -79,6 +78,9 @@ export default function Home() {
         <div className="grid lg:grid-cols-3 gap-6">
           {/* 左列：状态 + 役种 */}
           <div className="lg:col-span-2 space-y-6">
+            {/* 移动端：点数结果置顶，滚动时变形为顶栏 */}
+            <MobileResult result={result} yakuman={yakuman} isTsumo={isTsumo} isDealer={isDealer} isChiitoitsu={isChiitoitsu} />
+
             <Card>
               <CardHeader><CardTitle className="text-lg">和了状态</CardTitle></CardHeader>
               <CardContent className="flex flex-wrap gap-x-10 gap-y-4">
@@ -121,66 +123,9 @@ export default function Home() {
 
           {/* 右列：结果 */}
           <div className="space-y-6 lg:sticky lg:top-8 self-start">
-            <Card className="border-primary/40 shadow-lg">
-              <CardHeader>
-                <CardTitle className="text-lg flex items-center justify-between">
-                  计算结果
-                  {result.name && <Badge className="text-sm">{result.name}</Badge>}
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                {!yakuman && (
-                  <div className="flex gap-4">
-                    <div className="flex-1 rounded-lg bg-muted p-3 text-center">
-                      <div className="text-2xl font-bold font-mono">{result.han}</div>
-                      <div className="text-xs text-muted-foreground">翻</div>
-                    </div>
-                    <div className="flex-1 rounded-lg bg-muted p-3 text-center">
-                      <div className="text-2xl font-bold font-mono">{result.fu}</div>
-                      <div className="text-xs text-muted-foreground">符</div>
-                    </div>
-                  </div>
-                )}
-
-                {result.han === 0 && !yakuman ? (
-                  <p className="text-sm text-destructive text-center py-4">无役不能和了，请至少选择一个役种</p>
-                ) : (
-                  <div className="rounded-lg bg-primary/5 border border-primary/20 p-4 space-y-3">
-                    {isTsumo ? (
-                      <>
-                        <div className="text-center">
-                          <div className="text-3xl font-bold font-mono text-primary">{result.tsumoTotal.toLocaleString()}</div>
-                          <div className="text-xs text-muted-foreground mt-1">自摸合计</div>
-                        </div>
-                        <Separator />
-                        <div className="text-sm text-center text-muted-foreground">
-                          {isDealer ? (
-                            <>每家支付 <span className="font-mono font-semibold text-foreground">{result.tsumoChildPay.toLocaleString()}</span></>
-                          ) : (
-                            <>庄家 <span className="font-mono font-semibold text-foreground">{result.tsumoDealerPay.toLocaleString()}</span>
-                              {' / '}闲家 <span className="font-mono font-semibold text-foreground">{result.tsumoChildPay.toLocaleString()}</span></>
-                          )}
-                        </div>
-                      </>
-                    ) : (
-                      <div className="text-center">
-                        <div className="text-3xl font-bold font-mono text-primary">{result.ronTotal.toLocaleString()}</div>
-                        <div className="text-xs text-muted-foreground mt-1">荣和（放铳者支付）</div>
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                {!yakuman && result.fuDetail.length > 0 && !isChiitoitsu && (
-                  <div>
-                    <h4 className="text-xs font-semibold text-muted-foreground mb-1.5">符明细</h4>
-                    <ul className="text-xs text-muted-foreground space-y-0.5 font-mono">
-                      {result.fuDetail.map((d, i) => <li key={i}>· {d}</li>)}
-                    </ul>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
+            <div className="max-lg:hidden">
+              <ResultCard result={result} yakuman={yakuman} isTsumo={isTsumo} isDealer={isDealer} isChiitoitsu={isChiitoitsu} />
+            </div>
 
             <Card>
               <CardHeader><CardTitle className="text-sm">点数速查（{isDealer ? '庄家' : '闲家'}{isTsumo ? '・自摸合计' : '・荣和'}）</CardTitle></CardHeader>
