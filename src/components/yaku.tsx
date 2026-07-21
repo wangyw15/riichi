@@ -20,7 +20,7 @@ export function Counter({ label, value, onChange, max = 4, hint }: {
       <div className="flex items-center gap-2">
         <Button size="icon" variant="outline" className="h-7 w-7" disabled={value <= 0}
           onClick={() => onChange(value - 1)}><Minus className="h-3.5 w-3.5" /></Button>
-        <span className="w-6 text-center font-mono font-semibold">{value}</span>
+        <span className="w-6 text-center font-mono font-semibold tabular-nums">{value}</span>
         <Button size="icon" variant="outline" className="h-7 w-7" disabled={value >= max}
           onClick={() => onChange(value + 1)}><Plus className="h-3.5 w-3.5" /></Button>
       </div>
@@ -51,12 +51,15 @@ export function YakuSelect({ isOpen, disabled, onChange }: {
   }, [onChange, selectedYaku, yakuhaiCount, dora]);
 
   return (
-    <Card>
-      <CardHeader><CardTitle className="text-lg">役种选择</CardTitle></CardHeader>
+    <Card className="animate-ark-reveal" style={{ animationDelay: '80ms' }}>
+      <CardHeader>
+        <p className="ark-micro-label text-muted-foreground">02 / YAKU</p>
+        <CardTitle className="text-base">役种选择</CardTitle>
+      </CardHeader>
       <CardContent className="space-y-5">
         {categories.map((cat) => (
           <div key={cat}>
-            <h3 className="text-sm font-semibold text-muted-foreground mb-2">{cat}</h3>
+            <h3 className="ark-micro-label mb-2 text-muted-foreground">{cat}</h3>
             <div className="grid sm:grid-cols-2 gap-x-6 gap-y-2">
               {YAKU_LIST.filter((y) => y.category === cat).map((y) => {
                 const itemDisabled = disabled || (isOpen && !!y.closedOnly)

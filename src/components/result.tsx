@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import type { ScoreResult } from '@/lib/mahjong'
+import { YAKUMAN_LIST, type ScoreResult } from '@/lib/mahjong'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Separator } from '@/components/ui/separator'
@@ -16,53 +16,85 @@ export interface ResultCardProps {
   isChiitoitsu: boolean
 }
 
-export function ResultCard({ result, yakuman, isTsumo, isDealer, isChiitoitsu }: ResultCardProps) {
+function CornerBrackets() {
   return (
-    <Card className="border-primary/40">
+    <>
+      <span aria-hidden className="absolute left-0 top-0 h-3 w-3 border-l-2 border-t-2 border-primary" />
+      <span aria-hidden className="absolute right-0 top-0 h-3 w-3 border-r-2 border-t-2 border-primary" />
+      <span aria-hidden className="absolute bottom-0 left-0 h-3 w-3 border-b-2 border-l-2 border-primary" />
+      <span aria-hidden className="absolute bottom-0 right-0 h-3 w-3 border-b-2 border-r-2 border-primary" />
+    </>
+  )
+}
+
+export function ResultCard({ result, yakuman, isTsumo, isDealer, isChiitoitsu }: ResultCardProps) {
+  const total = isTsumo ? result.tsumoTotal : result.ronTotal
+  const yakumanName = yakuman ? YAKUMAN_LIST.find((y) => y.id === yakuman)?.name : undefined
+
+  return (
+    <Card className="ark-grid-fine ring-primary/40">
       <CardHeader>
-        <CardTitle className="text-lg flex items-center justify-between">
-          计算结果
+        <p className="ark-micro-label text-muted-foreground">00 / RESULT</p>
+        <CardTitle className="text-base">
+          <span className="flex-1">计算结果</span>
           {result.name && <Badge className="text-sm" data-morph="badge">{result.name}</Badge>}
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
-        {!yakuman && (
-          <div className="flex gap-4">
-            <div className="flex-1 rounded-lg bg-muted p-3 text-center">
-              <div className="text-2xl font-bold font-mono inline-block" data-morph="han-num">{result.han}</div>
-              <div className="text-xs text-muted-foreground w-fit mx-auto" data-morph="han-unit">翻</div>
+        {yakuman ? (
+          <div className="ark-display py-2 text-center text-4xl font-bold tracking-[0.06em] text-primary">
+            {yakumanName}
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 divide-x divide-border border border-border bg-muted/50">
+            <div className="p-3 text-center">
+              <div className="inline-block font-mono text-3xl font-bold tabular-nums" data-morph="han-num">{result.han}</div>
+              <div className="ark-micro-label mx-auto mt-1 w-fit text-muted-foreground" data-morph="han-unit">翻 HAN</div>
             </div>
-            <div className="flex-1 rounded-lg bg-muted p-3 text-center">
-              <div className="text-2xl font-bold font-mono inline-block" data-morph="fu-num">{result.fu}</div>
-              <div className="text-xs text-muted-foreground w-fit mx-auto" data-morph="fu-unit">符</div>
+            <div className="p-3 text-center">
+              <div className="inline-block font-mono text-3xl font-bold tabular-nums" data-morph="fu-num">{result.fu}</div>
+              <div className="ark-micro-label mx-auto mt-1 w-fit text-muted-foreground" data-morph="fu-unit">符 FU</div>
             </div>
           </div>
         )}
 
         {result.han === 0 && !yakuman ? (
-          <p className="text-sm text-destructive text-center py-4">无役不能和了，请至少选择一个役种</p>
+          <p className="py-4 text-center text-sm text-destructive">无役不能和了，请至少选择一个役种</p>
         ) : (
-          <div className="rounded-lg bg-primary/5 border border-primary/20 p-4 space-y-3">
+          <div className="relative border border-primary/30 bg-primary/5 p-5">
+            <CornerBrackets />
             {isTsumo ? (
               <>
                 <div className="text-center">
-                  <div className="text-3xl font-bold font-mono text-primary inline-block" data-morph="score">{result.tsumoTotal.toLocaleString()}</div>
-                  <div className="text-xs text-muted-foreground mt-1">自摸合计</div>
+                  <div
+                    key={total}
+                    className="animate-ark-score inline-block font-mono text-5xl font-bold tabular-nums text-primary"
+                    data-morph="score"
+                  >
+                    {total.toLocaleString()}
+                  </div>
+                  <div className="ark-micro-label mt-2 text-muted-foreground">自摸合计 TSUMO</div>
                 </div>
-                <Separator />
-                <div className="text-sm text-center text-muted-foreground">
+                <Separator className="my-4" />
+                <div className="text-center text-sm text-muted-foreground">
                   {isDealer ? (
-                    <>每家支付 <span className="font-mono font-semibold text-foreground">{result.tsumoChildPay.toLocaleString()}</span></>
+                    <>每家支付 <span className="font-mono font-semibold tabular-nums text-foreground">{result.tsumoChildPay.toLocaleString()}</span></>
                   ) : (
-                    <>庄家 <span className="font-mono font-semibold text-foreground">{result.tsumoDealerPay.toLocaleString()}</span>
-                      {' / '}闲家 <span className="font-mono font-semibold text-foreground">{result.tsumoChildPay.toLocaleString()}</span></>
+                    <>庄家 <span className="font-mono font-semibold tabular-nums text-foreground">{result.tsumoDealerPay.toLocaleString()}</span>
+                      {' / '}闲家 <span className="font-mono font-semibold tabular-nums text-foreground">{result.tsumoChildPay.toLocaleString()}</span></>
                   )}
                 </div>
               </>
             ) : (
               <div className="text-center">
-                <div className="text-3xl font-bold font-mono text-primary inline-block" data-morph="score">{result.ronTotal.toLocaleString()}</div>
-                <div className="text-xs text-muted-foreground mt-1">荣和（放铳者支付）</div>
+                <div
+                  key={total}
+                  className="animate-ark-score inline-block font-mono text-5xl font-bold tabular-nums text-primary"
+                  data-morph="score"
+                >
+                  {result.ronTotal.toLocaleString()}
+                </div>
+                <div className="ark-micro-label mt-2 text-muted-foreground">荣和 / 放铳者支付 RON</div>
               </div>
             )}
           </div>
@@ -70,8 +102,8 @@ export function ResultCard({ result, yakuman, isTsumo, isDealer, isChiitoitsu }:
 
         {!yakuman && result.fuDetail.length > 0 && !isChiitoitsu && (
           <div>
-            <h4 className="text-xs font-semibold text-muted-foreground mb-1.5">符明细</h4>
-            <ul className="text-xs text-muted-foreground space-y-0.5 font-mono">
+            <h4 className="ark-micro-label mb-1.5 text-muted-foreground">符明细 FU DETAIL</h4>
+            <ul className="space-y-0.5 font-mono text-xs tabular-nums text-muted-foreground">
               {result.fuDetail.map((d, i) => <li key={i}>· {d}</li>)}
             </ul>
           </div>
@@ -100,7 +132,7 @@ interface MorphGeo {
 }
 
 const BAR_HEIGHT = 56
-const CARD_RADIUS = 8
+const CARD_RADIUS = 0
 
 export function ResultMorph({ bar, layers = [], children }: {
   bar?: ReactNode
@@ -191,7 +223,7 @@ export function ResultMorph({ bar, layers = [], children }: {
       <div ref={ref}>{children}</div>
       {show && (
         <div
-          className="fixed top-0 z-50 overflow-hidden bg-card text-card-foreground ring-1 ring-foreground/10"
+          className="fixed top-0 z-50 overflow-hidden border-b border-border bg-background text-foreground"
           style={{
             left: geo.left * (1 - geo.p),
             width: geo.width + (geo.vw - geo.width) * geo.p,
@@ -204,7 +236,7 @@ export function ResultMorph({ bar, layers = [], children }: {
           <style>{layers.map((l) => `.morph-copy [data-morph="${l.key}"]{visibility:hidden}`).join('\n')}</style>
           <div
             style={{ opacity: 1 - geo.p }}
-            className="morph-copy [&_[data-slot=card]]:rounded-none [&_[data-slot=card]]:shadow-none [&_[data-slot=card]]:ring-0"
+            className="morph-copy [&_[data-slot=card]]:shadow-none [&_[data-slot=card]]:ring-0"
           >
             {children}
           </div>

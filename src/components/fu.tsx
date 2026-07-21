@@ -30,8 +30,11 @@ export function FuSelect({ isOpen, isTsumo, isPinfu, isChiitoitsu, disabled, onC
   }, [onChange, isOpen, isTsumo, isPinfu, isChiitoitsu, fuState])
 
   return (
-    <Card className={disabled ? 'opacity-40 pointer-events-none' : ''}>
-      <CardHeader><CardTitle className="text-lg">符计算（牌型构成）</CardTitle></CardHeader>
+    <Card className={`animate-ark-reveal ${disabled ? 'pointer-events-none opacity-40' : ''}`} style={{ animationDelay: '240ms' }}>
+      <CardHeader>
+        <p className="ark-micro-label text-muted-foreground">04 / FU</p>
+        <CardTitle className="text-base">符计算（牌型构成）</CardTitle>
+      </CardHeader>
       <CardContent>
         {isChiitoitsu ? (
           <p className="text-sm text-muted-foreground">已选择七对子，符数固定为 25 符。</p>
@@ -40,12 +43,12 @@ export function FuSelect({ isOpen, isTsumo, isPinfu, isChiitoitsu, disabled, onC
         ) : (
           <div className="grid sm:grid-cols-2 gap-x-8">
             <div>
-              <h4 className="text-xs font-semibold text-muted-foreground mb-1">刻子</h4>
+              <h4 className="ark-micro-label mb-1 text-muted-foreground">刻子</h4>
               <Counter label="明刻（中张）" hint="2符" value={fuState.minkouChunchan} onChange={(v) => setFu({ minkouChunchan: v })} />
               <Counter label="明刻（幺九）" hint="4符" value={fuState.minkouYaochu} onChange={(v) => setFu({ minkouYaochu: v })} />
               <Counter label="暗刻（中张）" hint="4符" value={fuState.ankouChunchan} onChange={(v) => setFu({ ankouChunchan: v })} />
               <Counter label="暗刻（幺九）" hint="8符" value={fuState.ankouYaochu} onChange={(v) => setFu({ ankouYaochu: v })} />
-              <h4 className="text-xs font-semibold text-muted-foreground mt-3 mb-1">杠子</h4>
+              <h4 className="ark-micro-label mb-1 mt-3 text-muted-foreground">杠子</h4>
               <Counter label="明杠（中张）" hint="8符" value={fuState.minkanChunchan} max={2} onChange={(v) => setFu({ minkanChunchan: v })} />
               <Counter label="明杠（幺九）" hint="16符" value={fuState.minkanYaochu} max={2} onChange={(v) => setFu({ minkanYaochu: v })} />
               <Counter label="暗杠（中张）" hint="16符" value={fuState.ankanChunchan} max={2} onChange={(v) => setFu({ ankanChunchan: v })} />
@@ -53,7 +56,7 @@ export function FuSelect({ isOpen, isTsumo, isPinfu, isChiitoitsu, disabled, onC
             </div>
             <div className="space-y-4">
               <div className="space-y-2">
-                <Label className="text-xs text-muted-foreground">雀头（对子）</Label>
+                <Label className="ark-micro-label text-muted-foreground">雀头（对子）</Label>
                 <Segment options={[
                   { value: 'normal', label: '数牌/客风（0符）' },
                   { value: 'yakuhai', label: '役牌（2符）' },
@@ -61,7 +64,7 @@ export function FuSelect({ isOpen, isTsumo, isPinfu, isChiitoitsu, disabled, onC
                 ]} value={fuState.pairType} onChange={(v) => setFu({ pairType: v })} />
               </div>
               <div className="space-y-2">
-                <Label className="text-xs text-muted-foreground">听牌形式</Label>
+                <Label className="ark-micro-label text-muted-foreground">听牌形式</Label>
                 <Segment options={[
                   { value: 'ryanmen', label: '两面/双碰（0符）' },
                   { value: 'kanchan', label: '嵌张/边张/单骑（2符）' },

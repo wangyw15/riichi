@@ -14,8 +14,11 @@ export function YakumanSelect({ isOpen, onChange }: {
   }, [onChange, yakuman])
 
   return (
-    <Card>
-      <CardHeader><CardTitle className="text-lg">役满（选择后忽略普通役）</CardTitle></CardHeader>
+    <Card className="animate-ark-reveal" style={{ animationDelay: '160ms' }}>
+      <CardHeader>
+        <p className="ark-micro-label text-muted-foreground">03 / YAKUMAN</p>
+        <CardTitle className="text-base">役满（选择后忽略普通役）</CardTitle>
+      </CardHeader>
       <CardContent>
         <div className="flex flex-wrap gap-2">
           {YAKUMAN_LIST.map((y) => {

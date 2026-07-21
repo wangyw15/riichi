@@ -22,11 +22,11 @@ export function Segment<T extends string>({ options, value, onChange }: {
   }, [value, options])
 
   return (
-    <div ref={containerRef} className="relative inline-flex rounded-lg border bg-muted p-1">
+    <div ref={containerRef} className="relative inline-flex border border-input bg-muted">
       {indicator && (
         <span
           aria-hidden
-          className="absolute top-1 bottom-1 rounded-md bg-primary shadow transition-all duration-200 ease-in-out"
+          className="absolute top-0 bottom-0 bg-primary transition-all duration-200 ease-in-out"
           style={{ left: indicator.left, width: indicator.width }}
         />
       )}
@@ -38,7 +38,7 @@ export function Segment<T extends string>({ options, value, onChange }: {
             else buttonRefs.current.delete(o.value)
           }}
           onClick={() => onChange(o.value)}
-          className={`relative z-10 px-4 py-1.5 rounded-md text-sm font-medium transition-colors ${
+          className={`relative z-10 border-r border-input px-4 py-1.5 text-sm font-medium tracking-[0.04em] transition-colors last:border-r-0 ${
             value === o.value ? 'text-primary-foreground' : 'text-muted-foreground hover:text-foreground'
           }`}
         >
